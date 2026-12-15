@@ -9,7 +9,7 @@
     CONFIG: {
       pet: { enabled: true, openAtLogin: false, hotkey: '' },
       rope: { length: 170, segments: 16, width: 3, color: '#d9a760', outline: '#6b4423', anchorX: 0, anchorY: 0 },
-      cat: { skin: 'orange', size: 1, autoScale: true, colors: {} },
+      cat: { skin: 'orange', size: 1, zoom: 2, autoScale: true, colors: {} },
       physics: { gravity: 1, damping: 1, swing: 1 },
       behavior: { cheeky: 2, speech: true, sleepAfter: 25, dizzy: 1, antic: true },
       speech: { font: '', lines: {} }

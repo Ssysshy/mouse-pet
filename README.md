@@ -54,7 +54,7 @@ dsh-mouse-pet --settings
 | 皮肤 | 7 套内置猫 + 你自己放进去的图片皮肤 |
 | 贱萌程度 | 0 乖（不闹、不说话）到 3 放肆 |
 | 绳长 | 100 / 170 / 260 / 380 像素 |
-| 猫的大小 | 0.8 / 1 / 1.3 |
+| 整体大小 | 1 倍 / 1.5 倍 / 2 倍（默认 2 倍） |
 | 气泡台词 | 开 / 关 |
 | 开机自启 | 开 / 关 |
 | 打开配置文件… | 打开 `config.json` 所在位置 |
@@ -154,7 +154,7 @@ skins/
 {
   "pet": { "enabled": true, "openAtLogin": false, "hotkey": "" },
   "rope": { "length": 170, "segments": 16, "width": 3, "color": "#d9a760", "outline": "#6b4423", "anchorX": 0, "anchorY": 0 },
-  "cat": { "skin": "orange", "size": 1, "autoScale": true, "colors": {} },
+  "cat": { "skin": "orange", "size": 1, "zoom": 2, "autoScale": true, "colors": {} },
   "physics": { "gravity": 1, "damping": 1, "swing": 1 },
   "behavior": { "cheeky": 2, "speech": true, "sleepAfter": 25, "dizzy": 1, "antic": true },
   "speech": { "font": "", "lines": {} }
@@ -163,6 +163,8 @@ skins/
 
 - `pet.hotkey`：显示 / 隐藏的全局快捷键，例如 `"CommandOrControl+Shift+P"`，留空则不注册。
 - `rope.anchorX` / `anchorY`：绳子相对鼠标的偏移（像素），想让绳子系在鼠标别的地方时用。
+- `cat.zoom`：整体大小，2 倍是默认大小，另有 1.5 倍和 1 倍（1 倍是默认大小的一半）。设置窗口和托盘菜单里都能选。
+- `cat.size`：在整体大小的基础上再微调，默认 1（不改就是按整体大小来）。
 - `cat.autoScale`：按屏幕高度自动放大猫（1080p 为 1 倍）。
 - `physics.gravity` 重力、`damping` 阻尼、`swing` 摆动幅度，都是 1 为默认。
 - `behavior.sleepAfter`：鼠标不动多少秒后睡着。

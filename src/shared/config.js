@@ -23,6 +23,7 @@ const RANGE = {
   'rope.anchorX': [-400, 400],
   'rope.anchorY': [-400, 400],
   'cat.size': [0.4, 3],
+  'cat.zoom': [0.5, 3],
   'physics.gravity': [0.1, 3],
   'physics.damping': [0.5, 2],
   'physics.swing': [0.2, 2.5],

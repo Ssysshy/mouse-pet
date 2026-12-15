@@ -7,6 +7,7 @@
 
   var api = window.settingsApi;
   var CHEEKY = ['0 乖', '1 收敛', '2 默认', '3 放肆'];
+  var ZOOM = [[1, '1 倍'], [1.5, '1.5 倍'], [2, '2 倍']];
   var cfg = null;
   var skins = [];
 
@@ -40,8 +41,16 @@
 
     $('len').value = cfg.rope.length;
     $('lenOut').textContent = cfg.rope.length + ' 像素';
-    $('size').value = cfg.cat.size;
-    $('sizeOut').textContent = Number(cfg.cat.size).toFixed(1) + ' 倍';
+
+    var zbox = $('zoom'), zoom = cfg.cat.zoom || 2;
+    zbox.textContent = '';
+    ZOOM.forEach(function (z) {
+      var b = document.createElement('button');
+      b.textContent = z[1];
+      if (Math.abs(zoom - z[0]) < 1e-6) b.className = 'on';
+      b.onclick = function () { set({ 'cat.zoom': z[0] }); };
+      zbox.appendChild(b);
+    });
     $('speech').checked = !!cfg.behavior.speech;
     $('login').checked = !!cfg.pet.openAtLogin;
     if (document.activeElement !== $('hotkey')) $('hotkey').value = cfg.pet.hotkey || '';
@@ -76,8 +85,6 @@
 
   $('len').oninput = function () { $('lenOut').textContent = this.value + ' 像素'; };
   $('len').onchange = function () { set({ 'rope.length': Number(this.value) }); };
-  $('size').oninput = function () { $('sizeOut').textContent = Number(this.value).toFixed(1) + ' 倍'; };
-  $('size').onchange = function () { set({ 'cat.size': Number(this.value) }); };
   $('speech').onchange = function () { set({ 'behavior.speech': this.checked }); };
   $('login').onchange = function () { set({ 'pet.openAtLogin': this.checked }); };
   $('hotkey').onchange = function () { set({ 'pet.hotkey': this.value.trim() }); };

@@ -40,7 +40,7 @@
     this.anchor = { x: 0, y: 0 };
     this.skin = null;
     this.hit = false;          // 鼠标是否按在猫身上（按住了才让这一块变成可点击的）
-    this._pcx = NaN; this._pcy = NaN;
+    this._pcx = NaN; this._pcy = NaN; this._cx = NaN; this._cy = NaN;
     this.font = '"PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
     this._frame = this.frame.bind(this);
   }
@@ -109,7 +109,9 @@
     this.cfg = cfg;
     var h = this.me ? this.me.bounds.height : 1080;
     var auto = cfg.cat.autoScale ? clamp(h / 1080, 0.85, 1.5) : 1;
-    var S = this.scale = cfg.cat.size * auto;
+    // 整体大小：2 倍就是原来的大小，1.5 倍 / 1 倍按比例缩小
+    var zoom = (cfg.cat.zoom || 2) / 2;
+    var S = this.scale = cfg.cat.size * auto * zoom;
     this.look = C.resolveLook(cfg.cat.skin, cfg.cat.colors);
     this.rope = C.ropeLook(cfg.rope.color, cfg.rope.outline || null);
     this.ropeWidth = clamp(cfg.rope.width * (0.6 + 0.4 * S), 1, 14);
@@ -188,27 +190,39 @@
     var mx = (sim.x[n] + sim.cx) / 2, my = (sim.y[n] + sim.cy) / 2;
     var dx = this.cursor.x - mx, dy = this.cursor.y - my;
     var d = Math.sqrt(dx * dx + dy * dy);
-    var r = 72 * S;
+    // 判定半径跟着猫的大小走，但有个下限：猫越小目标越小，而鼠标下探时猫掉下去的距离和体型无关，
+    // 没有下限的话，鼠标停在猫原来的位置就够不着小猫了
+    var r = Math.max(72 * S, 44);
     var vx = this.brain.vx || 0, vy = this.brain.vy || 0;
     var speed = this.brain.speed || 0;
     if (!(dt > 0)) dt = 1 / 240;
-    var cvx = 0, cvy = 0;
-    if (this._pcx === this._pcx) { cvx = (sim.cx - this._pcx) / dt; cvy = (sim.cy - this._pcy) / dt; }
-    this._pcx = sim.cx; this._pcy = sim.cy;
-    // 鼠标相对猫的接近速度（沿"鼠标 → 猫"方向）：猫自己晃到鼠标旁边不算数
+    var cvx = 0, cvy = 0, mvx = 0, mvy = 0;
+    if (this._pcx === this._pcx) {
+      cvx = (sim.cx - this._pcx) / dt; cvy = (sim.cy - this._pcy) / dt;
+      mvx = (this.cursor.x - this._cx) / dt; mvy = (this.cursor.y - this._cy) / dt;
+    }
+    this._pcx = sim.cx; this._pcy = sim.cy; this._cx = this.cursor.x; this._cy = this.cursor.y;
+    // 鼠标相对猫的接近速度（沿"鼠标 → 猫"方向）
     var closing = d > 1 ? ((vx - cvx) * -dx + (vy - cvy) * -dy) / d : 0;
+    // 鼠标自己朝着猫走的速度：用这一帧的真实位移，不取平滑值。
+    // 平滑值在鼠标停下来以后还会拖一小段尾巴，猫被拽着撞向静止的鼠标时会被误判成"鼠标在够猫"。
+    var approach = d > 1 ? (mvx * -dx + mvy * -dy) / d : 0;
 
+    // 定住和放开用两个不同的距离（滞回）：否则刚定住就可能被放开，猫会掉下去，鼠标就够不着了。
+    // "够到"的距离给得宽一点：猫越小判定半径越小，但鼠标下探时猫掉下去的距离和体型无关，
+    // 太晚定住的话，鼠标停在猫原来的位置就够不着它了。
+    var near = r + 56, far = near + 28;
     if (!sim.pinned) {
       // 只有"鼠标正往下够到猫"才算抓猫：猫得端正地挂着，鼠标正在往下走、离猫很近、而且在靠近它。
       // 被甩得横过来或者倒着的猫抓不住，所以平时鼠标从猫旁边路过不会把它卡住。
       var upright = Math.abs(sim.angle) < 0.9;
-      var reach = upright && Math.abs(dx) < r && vy > 40 && speed < 1200 && closing > 30;
-      if (reach && d < r + 40) sim.pinned = true;
+      var reach = upright && Math.abs(dx) < r && vy > 40 && speed < 1200 && closing > 30 && approach > 40;
+      if (reach && d < near) sim.pinned = true;
     } else {
       var ax = this.cursor.x + this.anchor.x, ay = this.cursor.y + this.anchor.y;
       var rx = ax - sim.x[n], ry = ay - sim.y[n];
       var stretched = Math.sqrt(rx * rx + ry * ry) > sim.params.length + 6;
-      if (d > r + 36 || stretched || speed > 2000) sim.pinned = false;
+      if (d > far || stretched || speed > 2000) sim.pinned = false;
     }
 
     // 只有真的按住猫的时候才让这一块变成可点击的，否则猫晃过鼠标旁边会吞掉用户的点击

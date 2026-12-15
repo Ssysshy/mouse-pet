@@ -33,6 +33,7 @@
   .chips button { border-radius: 999px; padding: 5px 12px; }
   .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .seg button { border-radius: 8px; padding: 6px 4px; }
+  .seg3 { grid-template-columns: repeat(3, 1fr); }
   input[type=range] { width: 100%; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3px 0; }
   .row + .row { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 9px; }
@@ -68,8 +69,9 @@
   </section>
 
   <section>
-    <h2>猫的大小 <output id="sizeOut"></output></h2>
-    <input id="size" type="range" min="0.6" max="1.8" step="0.1">
+    <h2>整体大小</h2>
+    <div class="seg seg3" id="zoom"></div>
+    <p class="hint">2 倍是默认大小；嫌大可以调成 1.5 倍或 1 倍。</p>
   </section>
 
   <section>

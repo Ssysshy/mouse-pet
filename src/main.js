@@ -352,11 +352,11 @@ function buildMenu() {
       { label: '长（260）', value: 260 },
       { label: '很长（380）', value: 380 }
     ], cfg.rope.length),
-    radioList('猫的大小', 'cat.size', [
-      { label: '小（0.8）', value: 0.8 },
-      { label: '标准（1）', value: 1 },
-      { label: '大（1.3）', value: 1.3 }
-    ], cfg.cat.size),
+    radioList('整体大小', 'cat.zoom', [
+      { label: '1 倍', value: 1 },
+      { label: '1.5 倍', value: 1.5 },
+      { label: '2 倍（默认）', value: 2 }
+    ], cfg.cat.zoom || 2),
     { label: '气泡台词', type: 'checkbox', checked: !!cfg.behavior.speech,
       click: function (item) { setConfig('behavior.speech', item.checked); } },
     { label: '开机自启', type: 'checkbox', checked: !!cfg.pet.openAtLogin,
@@ -444,7 +444,7 @@ ipcMain.on('pet:menu', function (e) {
 
 // ---- 设置窗口用的接口 ----
 const SETTABLE = new Set([
-  'cat.skin', 'cat.size', 'cat.autoScale',
+  'cat.skin', 'cat.size', 'cat.zoom', 'cat.autoScale',
   'behavior.cheeky', 'behavior.speech',
   'rope.length', 'pet.openAtLogin', 'pet.hotkey'
 ]);
