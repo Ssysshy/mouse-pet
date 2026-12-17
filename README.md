@@ -1,4 +1,4 @@
-# DSH Mouse Pet
+# Mouse Pet
 
 挂在鼠标上的一根绳子，绳子下面挂着一只贱兮兮的猫。你动鼠标，它就跟着晃；甩得猛了会晕，晕完会生气；你不动它就吐舌头、亮屁股，久了会睡着。
 
@@ -42,7 +42,7 @@ ELECTRON_MIRROR=https://registry.npmmirror.com/-/binary/electron/ npm install
 设置窗口也可以从托盘菜单打开，或者用 `--settings` 参数启动：
 
 ```bash
-dsh-mouse-pet --settings
+npm start -- --settings
 ```
 
 ## 托盘菜单
@@ -78,8 +78,8 @@ dsh-mouse-pet --settings
 
 所有用户数据都在用户数据目录里：
 
-- macOS：`~/Library/Application Support/dsh-mouse-pet/`
-- Windows：`%APPDATA%\dsh-mouse-pet\`
+- macOS：`~/Library/Application Support/Mouse Pet/`
+- Windows：`%APPDATA%\Mouse Pet\`
 
 ### 配色
 
@@ -202,7 +202,7 @@ npm run e2e      # 真的把应用跑起来，用假鼠标轨迹驱动并截图�
 想测打包好的应用，把可执行文件路径交给它：
 
 ```bash
-DSH_PET_E2E_BIN="$PWD/dist/mac-arm64/DSH Mouse Pet.app/Contents/MacOS/DSH Mouse Pet" npm run e2e
+MOUSE_PET_E2E_BIN="$PWD/dist/mac-arm64/Mouse Pet.app/Contents/MacOS/Mouse Pet" npm run e2e
 ```
 
 代码结构：

@@ -1,5 +1,5 @@
 {
-  "name": "dsh-mouse-pet",
+  "name": "mouse-pet",
   "version": "1.0.0",
   "description": "挂在鼠标上的贱萌猫：Windows / macOS 桌面宠物",
   "main": "src/main.js",
@@ -19,8 +19,8 @@
     "electron-builder": "^26.18.0"
   },
   "build": {
-    "appId": "com.dsh.mousepet",
-    "productName": "DSH Mouse Pet",
+    "appId": "com.mousepet.app",
+    "productName": "Mouse Pet",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -62,10 +62,13 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "DSH Mouse Pet"
+      "shortcutName": "Mouse Pet"
     },
     "portable": {
-      "artifactName": "DSH-Mouse-Pet-portable-${version}.exe"
+      "artifactName": "Mouse-Pet-portable-${version}.exe"
+    },
+    "electronDownload": {
+      "mirror": "https://registry.npmmirror.com/-/binary/electron/"
     }
   }
 }

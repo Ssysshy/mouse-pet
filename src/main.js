@@ -1,5 +1,5 @@
 /*
- * DSH Mouse Pet —— 主进程。
+ * Mouse Pet —— 主进程。
  *
  * 每块屏幕开一个透明、置顶、鼠标穿透的窗口，窗口里画绳子 + 猫；
  * 主进程负责：轮询鼠标位置、读写配置、加载自定义皮肤、托盘菜单。
@@ -13,11 +13,11 @@ const path = require('path');
 const { createStore, BUILTIN_SKINS } = require('./shared/config.js');
 
 // 用户数据目录的名字必须在 ready 之前定好
-app.setName('dsh-mouse-pet');
+app.setName('Mouse Pet');
 
 const ASSETS = path.join(__dirname, '..', 'assets');
-const E2E = process.env.DSH_PET_E2E || '';                       // 端到端测试目录，正常运行为空
-const E2E_SECONDS = Number(process.env.DSH_PET_E2E_SECONDS || 25);
+const E2E = process.env.MOUSE_PET_E2E || '';                       // 端到端测试目录，正常运行为空
+const E2E_SECONDS = Number(process.env.MOUSE_PET_E2E_SECONDS || 25);
 
 const overlays = new Map();   // displayId -> BrowserWindow
 const state = {
@@ -137,7 +137,7 @@ function tick() {
   if (E2E) e2e(c);
 }
 
-/* ---------------- 端到端测试钩子（只有设了 DSH_PET_E2E 才生效） ---------------- */
+/* ---------------- 端到端测试钩子（只有设了 MOUSE_PET_E2E 才生效） ---------------- */
 
 function e2e(c) {
   const now = Date.now();
@@ -335,7 +335,7 @@ function buildMenu() {
   const cfg = state.config;
   const cheeky = Math.round(cfg.behavior.cheeky);
   return Menu.buildFromTemplate([
-    { label: 'DSH Mouse Pet', enabled: false },
+    { label: 'Mouse Pet', enabled: false },
     { type: 'separator' },
     { label: '打开设置…', click: openSettings },
     { label: '显示宠物', type: 'checkbox', checked: state.visible, click: toggleVisible },
@@ -394,7 +394,7 @@ function buildTray() {
     icon.addImageScaleFactor(2, hi);
   }
   state.tray = new Tray(icon);
-  state.tray.setToolTip('DSH Mouse Pet');
+  state.tray.setToolTip('Mouse Pet');
   refreshTray();
 }
 

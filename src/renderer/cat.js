@@ -1,5 +1,5 @@
 /*
- * 猫、绳子、气泡的绘制（Canvas 2D，纯矢量，无外部素材）。
+ * 猫、绳子、气泡的绘制（Canvas 2D，程序绘制，无外部素材）。
  * 局部坐标：原点在挂点（背带扣），y 轴指向屁股，头在 -y 方向。
  * 长度单位是“单位”，实际像素 = 单位 × scale。
  */
@@ -7,7 +7,11 @@
   'use strict';
 
   var TAU = Math.PI * 2;
-  var OUT = 2.6;
+  var OUT = 1.65;
+
+  /** @typedef {Record<string, string>} Look */
+  /** @typedef {typeof EXPR.smug} Expression */
+  /** @typedef {{x: number, y: number}} Point */
 
   function lerp(a, b, t) { return a + (b - a) * t; }
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -41,15 +45,15 @@
    * snot/zzz: 鼻涕泡和 Zzz；earFlat: 飞机耳
    */
   var EXPR = {
-    smug:    { open: 0.50, lower: 0.10, slant: -0.14, pupilX: 0, pupilY: -0.10, pupilW: 0.32, mouth: 'smirk', fang: 1, tongue: 0, blush: 0.4, sweat: 0, anger: 0, earFlat: 0, happy: 0, spiral: 0, snot: 0, zzz: 0 },
-    calm:    { open: 0.88, lower: 0, slant: 0, pupilX: 0, pupilY: 0, pupilW: 0.75, mouth: 'w', fang: 0, tongue: 0, blush: 0.25, sweat: 0, anger: 0, earFlat: 0, happy: 0, spiral: 0, snot: 0, zzz: 0 },
-    sideeye: { open: 0.50, lower: 0.10, slant: -0.14, pupilX: 1, pupilY: -0.05, pupilW: 0.32, mouth: 'smirk', fang: 1, tongue: 0, blush: 0.4, sweat: 0, anger: 0, earFlat: 0, happy: 0, spiral: 0, snot: 0, zzz: 0 },
+    smug:    { open: 1, lower: 0, slant: 0, pupilX: 0, pupilY: -0.12, pupilW: 0.96, mouth: 'smirk', fang: 0, tongue: 0, blush: 0.4, sweat: 0, anger: 0, earFlat: 0, happy: 0, spiral: 0, snot: 0, zzz: 0 },
+    calm:    { open: 1, lower: 0, slant: 0, pupilX: 0, pupilY: 0, pupilW: 0.92, mouth: 'w', fang: 0, tongue: 0, blush: 0.25, sweat: 0, anger: 0, earFlat: 0, happy: 0, spiral: 0, snot: 0, zzz: 0 },
+    sideeye: { open: 0.68, lower: 0.05, slant: -0.14, pupilX: 1, pupilY: -0.05, pupilW: 0.79, mouth: 'smirk', fang: 1, tongue: 0, blush: 0.4, sweat: 0, anger: 0, earFlat: 0, happy: 0, spiral: 0, snot: 0, zzz: 0 },
     taunt:   { open: 0, lower: 0, slant: 0, pupilX: 0, pupilY: 0, pupilW: 0.3, mouth: 'open', fang: 0, tongue: 1, blush: 0.7, sweat: 0, anger: 0, earFlat: 0, happy: 1, spiral: 0, snot: 0, zzz: 0 },
     wheee:   { open: 1, lower: 0, slant: -0.05, pupilX: 0, pupilY: 0, pupilW: 1, mouth: 'open', fang: 0, tongue: 0.5, blush: 0.3, sweat: 0, anger: 0, earFlat: 0.35, happy: 0, spiral: 0, snot: 0, zzz: 0 },
     dizzy:   { open: 1, lower: 0, slant: 0, pupilX: 0, pupilY: 0, pupilW: 0.3, mouth: 'wavy', fang: 0, tongue: 0, blush: 0, sweat: 1, anger: 0, earFlat: 0.85, happy: 0, spiral: 1, snot: 0, zzz: 0 },
     annoyed: { open: 0.42, lower: 0.38, slant: 0.85, pupilX: 0, pupilY: 0, pupilW: 0.05, mouth: 'flat', fang: 0, tongue: 0, blush: 0, sweat: 0, anger: 1, earFlat: 0.3, happy: 0, spiral: 0, snot: 0, zzz: 0 },
     sleep:   { open: 0, lower: 0, slant: 0, pupilX: 0, pupilY: 0, pupilW: 0.3, mouth: 'small', fang: 0, tongue: 0, blush: 0.2, sweat: 0, anger: 0, earFlat: 0, happy: 0, spiral: 0, snot: 1, zzz: 1 },
-    lookup:  { open: 0.95, lower: 0, slant: 0, pupilX: 0, pupilY: -0.9, pupilW: 0.85, mouth: 'w', fang: 0, tongue: 0, blush: 0.15, sweat: 0, anger: 0, earFlat: 0, happy: 0, spiral: 0, snot: 0, zzz: 0 }
+    lookup:  { open: 1, lower: 0, slant: 0, pupilX: 0, pupilY: -0.9, pupilW: 0.94, mouth: 'w', fang: 0, tongue: 0, blush: 0.15, sweat: 0, anger: 0, earFlat: 0, happy: 0, spiral: 0, snot: 0, zzz: 0 }
   };
   var EXPR_KEYS = ['open', 'lower', 'slant', 'pupilX', 'pupilY', 'pupilW', 'fang', 'tongue', 'blush', 'sweat', 'anger', 'earFlat', 'happy', 'spiral', 'snot', 'zzz'];
 
@@ -78,14 +82,53 @@
       }
     }
     look.paw = look.paw || look.fur2;
+    look.grain = look.pattern === 'tabby' ? '#ffffff70' : '#ffffff2c';
     return look;
   }
 
   /* ---------- 基础形状 ---------- */
-  function outline(ctx, look, w) {
-    ctx.strokeStyle = look.outline;
-    ctx.lineWidth = w || OUT;
+  // 纹理固定在猫的局部坐标中，避免运动时颗粒闪烁。
+  /** @type {Map<string, CanvasPattern>} */
+  var grains = new Map();
+
+  /** @type {(ctx: CanvasRenderingContext2D, color: string) => CanvasPattern | string} */
+  function grain(ctx, color) {
+    var cached = grains.get(color);
+    if (cached) return cached;
+    var tile = new OffscreenCanvas(192, 192);
+    var brush = tile.getContext('2d');
+    var pixels = brush.createImageData(tile.width, tile.height);
+    var seed = 371;
+    for (var i = 3; i < pixels.data.length; i += 4) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      var v = seed / 4294967296;
+      pixels.data[i] = 255 * v * v * v;
+    }
+    brush.putImageData(pixels, 0, 0);
+    brush.globalCompositeOperation = 'source-in';
+    brush.fillStyle = color;
+    brush.fillRect(0, 0, tile.width, tile.height);
+    var pattern = ctx.createPattern(tile, 'repeat');
+    if (!pattern) return 'transparent';
+    pattern.setTransform(new DOMMatrix().scale(0.45));
+    if (grains.size >= 24) grains.clear();
+    grains.set(color, pattern);
+    return pattern;
+  }
+
+  /** @type {(ctx: CanvasRenderingContext2D, color: string, width: number) => void} */
+  function crayon(ctx, color, width) {
+    ctx.strokeStyle = grain(ctx, color);
+    ctx.lineWidth = width + 1.2;
     ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width * 0.8;
+    ctx.stroke();
+  }
+
+  /** @type {(ctx: CanvasRenderingContext2D, look: Look, w?: number) => void} */
+  function outline(ctx, look, w) {
+    crayon(ctx, look.outline, w || OUT);
   }
   function ellipse(ctx, x, y, rx, ry, rot) {
     ctx.beginPath();
@@ -122,52 +165,54 @@
     ctx.bezierCurveTo(29, 32, 23, 9, 13, 1);
     ctx.closePath();
   }
+  /** @param {CanvasRenderingContext2D} ctx */
   function headPath(ctx) {
     ctx.beginPath();
-    ctx.moveTo(0, -33);
-    ctx.bezierCurveTo(22, -33, 39, -22, 40, -4);
-    ctx.bezierCurveTo(40, 4, 42, 9, 47, 14);
-    ctx.bezierCurveTo(42, 16, 40, 17, 38, 19);
-    ctx.bezierCurveTo(34, 29, 18, 34, 0, 34);
-    ctx.bezierCurveTo(-18, 34, -34, 29, -38, 19);
-    ctx.bezierCurveTo(-40, 17, -42, 16, -47, 14);
-    ctx.bezierCurveTo(-42, 9, -40, 4, -40, -4);
-    ctx.bezierCurveTo(-39, -22, -22, -33, 0, -33);
+    ctx.moveTo(0, -35);
+    ctx.bezierCurveTo(21, -35, 31, -23, 38, -11);
+    ctx.bezierCurveTo(46, 1, 44, 17, 31, 25);
+    ctx.bezierCurveTo(18, 31, -16, 29, -30, 26);
+    ctx.bezierCurveTo(-44, 19, -47, 2, -38, -12);
+    ctx.bezierCurveTo(-30, -25, -20, -35, 0, -35);
     ctx.closePath();
   }
 
   /* ---------- 身体 ---------- */
-  function drawBody(ctx, look, back, time, opt) {
-    var s, j;
+  /** @type {(ctx: CanvasRenderingContext2D, look: Look, back: boolean) => void} */
+  function drawBody(ctx, look, back) {
     bodyPath(ctx);
     ctx.fillStyle = look.fur;
     ctx.fill();
     ctx.save();
-    bodyPath(ctx);
     ctx.clip();
-    if (!back) {
+    if (look.pattern === 'tabby') {
+      for (var s = -1; s <= 1; s += 2) {
+        ctx.save();
+        ctx.scale(s, 1);
+        ctx.translate(0, s * 2);
+        ctx.beginPath();
+        ctx.moveTo(30, 34); ctx.quadraticCurveTo(21, 33, 12, 40);
+        ctx.moveTo(29, 48); ctx.quadraticCurveTo(17, 49, 8, 56);
+        ctx.moveTo(24, 64); ctx.quadraticCurveTo(20, 62, 13, 68);
+        crayon(ctx, look.stripe, 6.5);
+        ctx.restore();
+      }
+      if (back) {
+        ctx.beginPath();
+        ctx.moveTo(-8, 31); ctx.quadraticCurveTo(-3, 35, 6, 33);
+        ctx.moveTo(-4, 44); ctx.lineTo(3, 42);
+        crayon(ctx, look.stripe, 5);
+      } else {
+        blob(ctx, look.fur2, 0, 47, 14, 29, 0);
+      }
+    } else if (!back) {
       if (look.pattern !== 'calico') blob(ctx, look.fur2, 0, 47, 15, 29, 0);
-      if (look.pattern === 'tabby') {
-        ctx.strokeStyle = look.stripe; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
-        for (s = -1; s <= 1; s += 2) {
-          for (j = 0; j < 3; j++) {
-            ctx.beginPath();
-            ctx.moveTo(s * 31, 31 + j * 13);
-            ctx.quadraticCurveTo(s * 23, 34 + j * 13, s * 18, 35 + j * 13);
-            ctx.stroke();
-          }
-        }
-      } else if (look.pattern === 'calico') {
+      if (look.pattern === 'calico') {
         blob(ctx, look.patchA, -20, 30, 17, 21, 0.2);
         blob(ctx, look.patchB, 19, 54, 15, 19, -0.3);
       }
     } else {
-      if (look.pattern === 'tabby') {
-        ctx.strokeStyle = look.stripe; ctx.lineWidth = 4.4; ctx.lineCap = 'round';
-        for (j = 0; j < 4; j++) {
-          ctx.beginPath(); ctx.moveTo(-9, 26 + j * 10); ctx.lineTo(9, 26 + j * 10); ctx.stroke();
-        }
-      } else if (look.pattern === 'calico') {
+      if (look.pattern === 'calico') {
         blob(ctx, look.patchB, -19, 34, 16, 20, 0.2);
         blob(ctx, look.patchA, 20, 50, 14, 17, -0.3);
       } else if (look.pattern === 'tuxedo') {
@@ -176,6 +221,7 @@
     }
     ctx.restore();
     bodyPath(ctx);
+    ctx.fillStyle = grain(ctx, look.grain); ctx.fill();
     outline(ctx, look);
   }
 
@@ -199,7 +245,7 @@
     ctx.lineCap = 'round';
     function strap(pathFn, w) {
       ctx.beginPath(); pathFn();
-      ctx.strokeStyle = look.outline; ctx.lineWidth = w + 3.4; ctx.stroke();
+      ctx.strokeStyle = look.outline; ctx.lineWidth = w + 2.6; ctx.stroke();
       ctx.beginPath(); pathFn();
       ctx.strokeStyle = look.harness; ctx.lineWidth = w; ctx.stroke();
     }
@@ -228,6 +274,7 @@
     }
   }
 
+  /** @type {(ctx: CanvasRenderingContext2D, px: number, py: number, tip: Point, side: number, w: number, look: Look, isLeg: boolean) => void} */
   function drawLimb(ctx, px, py, tip, side, w, look, isLeg) {
     var dx = tip.x - px, dy = tip.y - py;
     var len = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -237,25 +284,49 @@
     var cx = (px + tip.x) / 2 + nx * bend * sign, cy = (py + tip.y) / 2 + ny * bend * sign;
     function path() { ctx.beginPath(); ctx.moveTo(px, py); ctx.quadraticCurveTo(cx, cy, tip.x, tip.y); }
     ctx.lineCap = 'round';
-    path(); ctx.strokeStyle = look.outline; ctx.lineWidth = w + 5; ctx.stroke();
-    path(); ctx.strokeStyle = look.fur; ctx.lineWidth = w; ctx.stroke();
+    path(); ctx.strokeStyle = look.outline; ctx.lineWidth = w + 3; ctx.stroke();
+    ctx.strokeStyle = look.fur; ctx.lineWidth = w; ctx.stroke();
+    if (look.pattern === 'tabby') {
+      ctx.save();
+      ctx.translate((px + 2 * cx + tip.x) / 4, (py + 2 * cy + tip.y) / 4);
+      ctx.rotate(Math.atan2(-dx, dy));
+      ctx.scale(side, 1);
+      ctx.beginPath();
+      ctx.moveTo(3.4, -3); ctx.lineTo(-1.4, -1);
+      ctx.moveTo(2.9, 4); ctx.lineTo(0.6, 5);
+      crayon(ctx, look.stripe, 3.7);
+      ctx.restore();
+    }
+    path(); ctx.strokeStyle = grain(ctx, look.grain); ctx.lineWidth = w; ctx.stroke();
     if (!isLeg) {
       // 前爪是从身体里伸出来的：把肩膀处的轮廓抹掉
       ellipse(ctx, px, py, w / 2 + 2.2, w / 2 + 2.2, 0);
       ctx.fillStyle = look.fur; ctx.fill();
     }
-    // 爪子
-    if (isLeg) ellipse(ctx, tip.x + side * 1.6, tip.y + 1.2, 8.4, 6.6, side * 0.28);
-    else ellipse(ctx, tip.x, tip.y + 1, 7, 7, 0);
+    ctx.save();
+    ctx.translate(tip.x, tip.y + 1);
+    ctx.rotate(Math.atan2(-dx, dy));
+    if (isLeg) ctx.scale(1.14, 1);
+    ctx.beginPath();
+    ctx.moveTo(-5.3, -4);
+    ctx.bezierCurveTo(-9, 0, -7.5, 6.3, -3, 6);
+    ctx.quadraticCurveTo(0, 9, 3, 6);
+    ctx.bezierCurveTo(7.8, 6.5, 9, 0, 5.3, -4);
     ctx.fillStyle = look.paw; ctx.fill();
-    outline(ctx, look, OUT * 0.9);
+    outline(ctx, look, 1.5);
+    ctx.beginPath();
+    ctx.moveTo(-3, 6); ctx.lineTo(-2.7, 3.3);
+    ctx.moveTo(3, 6); ctx.lineTo(2.6, 3.8);
+    outline(ctx, look, 1.1);
+    ctx.restore();
   }
 
+  /** @type {(ctx: CanvasRenderingContext2D, tail: Point[], look: Look, raised: boolean) => void} */
   function drawTail(ctx, tail, look, raised) {
     var n = tail.length, i;
     if (n < 2) return;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    function segW(i) { return lerp(raised ? 12 : 13, 7.5, i / (n - 2)); }
+    function segW(i) { return lerp(raised ? 13 : 15, 9.5, i / Math.max(1, n - 2)); }
     function path(i) {
       var a = tail[i], b = tail[i + 1];
       var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
@@ -265,52 +336,83 @@
       if (i === n - 2) ctx.lineTo(b.x, b.y);
     }
     for (i = 0; i < n - 1; i++) {
-      path(i); ctx.strokeStyle = look.outline; ctx.lineWidth = segW(i) + 5; ctx.stroke();
+      path(i); ctx.strokeStyle = look.outline; ctx.lineWidth = segW(i) + 3; ctx.stroke();
     }
     for (i = 0; i < n - 1; i++) {
       path(i);
       var col = look.fur;
       if (look.pattern === 'tabby' && i % 2 === 1) col = look.stripe;
-      if (i >= n - 3 && look.tailTip) col = look.tailTip;
+      if (i === n - 2 && look.tailTip) col = look.tailTip;
       ctx.strokeStyle = col; ctx.lineWidth = segW(i); ctx.stroke();
+      ctx.strokeStyle = grain(ctx, look.grain); ctx.stroke();
     }
   }
 
   /* ---------- 头 ---------- */
+  /** @type {(ctx: CanvasRenderingContext2D, side: number, look: Look, flat: number, back: boolean, color: string, twitch: number) => void} */
   function drawEar(ctx, side, look, flat, back, color, twitch) {
     ctx.save();
-    ctx.translate(side * 25, -21);
-    ctx.rotate(side * (0.22 + flat * 0.72 + twitch));
+    ctx.translate(side * 24, -20);
+    ctx.scale(side, 1);
+    ctx.rotate(flat * 0.85 + twitch);
+    ctx.scale(1, 0.92);
     ctx.beginPath();
-    ctx.moveTo(-14, 8);
-    ctx.quadraticCurveTo(-10, -12, 1, -27);
-    ctx.quadraticCurveTo(11, -12, 14, 8);
-    ctx.closePath();
+    ctx.moveTo(-13, -5);
+    ctx.bezierCurveTo(-10, -14, 3, -32, 8, -31);
+    ctx.bezierCurveTo(15, -30, 15, -7, 10, 4);
     ctx.fillStyle = color; ctx.fill();
     outline(ctx, look);
     if (!back) {
       ctx.beginPath();
-      ctx.moveTo(-7.5, 5);
-      ctx.quadraticCurveTo(-5, -8, 1, -18);
-      ctx.quadraticCurveTo(6, -8, 7.5, 5);
-      ctx.closePath();
+      ctx.moveTo(-9, -4);
+      ctx.bezierCurveTo(-6, -13, 3, -25, 7, -26);
+      ctx.bezierCurveTo(11, -23, 10, -6, 6, 0);
+      ctx.quadraticCurveTo(-5, 3, -9, -4);
       ctx.fillStyle = look.earInner; ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-6, -3); ctx.quadraticCurveTo(-3, -14, 5, -22);
+      ctx.moveTo(-5, -3); ctx.quadraticCurveTo(0, -12, 7, -15);
+      ctx.moveTo(-3, -2); ctx.quadraticCurveTo(1, -7, 6, -8);
+      crayon(ctx, rgba(color, 0.8), 1.7);
     }
+    ctx.beginPath();
+    ctx.moveTo(9, 6); ctx.lineTo(11, 5);
+    ctx.moveTo(10.5, 8.5); ctx.lineTo(12, 8);
+    outline(ctx, look, 1.25);
     ctx.restore();
   }
 
+  /** @type {(ctx: CanvasRenderingContext2D, look: Look, back: boolean) => void} */
   function headPattern(ctx, look, back) {
-    var p = look.pattern, s;
+    var p = look.pattern;
     if (p === 'tabby') {
-      ctx.strokeStyle = look.stripe; ctx.lineCap = 'round'; ctx.lineWidth = 4.4;
-      ctx.beginPath(); ctx.moveTo(0, -35); ctx.lineTo(0, -19); ctx.stroke();
-      for (s = -1; s <= 1; s += 2) {
-        ctx.beginPath(); ctx.moveTo(s * 10, -34); ctx.quadraticCurveTo(s * 9.5, -27, s * 7.5, -21); ctx.stroke();
-        ctx.lineWidth = 3.6;
-        ctx.beginPath(); ctx.moveTo(s * 44, 1); ctx.lineTo(s * 31, 4.5); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(s * 46, 10); ctx.lineTo(s * 34, 12); ctx.stroke();
-        ctx.lineWidth = 4.4;
+      if (!back) {
+        blob(ctx, look.fur2, 0, 21, 29, 15);
+        blob(ctx, rgba(look.fur2, 0.65), 0, 3, 11, 23);
       }
+      ctx.beginPath();
+      ctx.moveTo(-19, -33);
+      ctx.quadraticCurveTo(-1, -24, 18, -32);
+      ctx.moveTo(-14, -29); ctx.lineTo(-9, -22);
+      ctx.moveTo(-4, -33); ctx.quadraticCurveTo(1, -24, 0, -16);
+      ctx.moveTo(7, -31); ctx.lineTo(9, -20);
+      crayon(ctx, look.stripe, 7);
+      ctx.beginPath();
+      ctx.moveTo(-42, -7); ctx.quadraticCurveTo(-36, -4, -30, -4);
+      ctx.moveTo(-44, 7); ctx.quadraticCurveTo(-36, 14, -31, 13);
+      ctx.moveTo(43, -9); ctx.quadraticCurveTo(36, -3, 31, -3);
+      ctx.moveTo(44, 6); ctx.quadraticCurveTo(38, 11, 32, 12);
+      crayon(ctx, look.stripe, 6);
+      ctx.beginPath();
+      ctx.moveTo(-7, -29); ctx.lineTo(-5, -21);
+      ctx.moveTo(2, -29); ctx.lineTo(2, -19);
+      ctx.moveTo(-38, -9); ctx.lineTo(-33, -4);
+      ctx.moveTo(38, -9); ctx.lineTo(33, -6);
+      ctx.moveTo(-10, -15); ctx.lineTo(-8, -13);
+      ctx.moveTo(8, -15); ctx.lineTo(7, -13);
+      ctx.moveTo(-31, 13); ctx.lineTo(-27, 11);
+      ctx.moveTo(33, 12); ctx.lineTo(28, 13);
+      crayon(ctx, look.stripe, 3.6);
     } else if (p === 'tuxedo') {
       if (!back) {
         ctx.fillStyle = look.fur2;
@@ -335,13 +437,11 @@
         ctx.fillRect(-48, -32, 96, 72);
       }
     }
-    if (!back && p !== 'point' && p !== 'tuxedo' && p !== 'calico') {
-      blob(ctx, look.fur2, 0, 17, 15.5, 10.5, 0);
-    }
   }
 
+  /** @type {(ctx: CanvasRenderingContext2D, x: number, y: number, side: number, look: Look, ex: Expression, time: number) => void} */
   function drawEye(ctx, x, y, side, look, ex, time) {
-    var rx = 9.6, ry = 10.6, i;
+    var rx = 10.4, ry = 10.8, i;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     if (ex.spiral > 0.5) {
       // 蚊香眼
@@ -357,71 +457,67 @@
       return;
     }
     if (ex.open < 0.12) {
-      ctx.strokeStyle = look.outline; ctx.lineWidth = 2.7;
+      ctx.strokeStyle = look.outline; ctx.lineWidth = 2;
       ctx.beginPath();
       if (ex.happy > 0.5) { ctx.moveTo(x - 9.5, y + 3.5); ctx.quadraticCurveTo(x, y - 8.5, x + 9.5, y + 3.5); }
       else { ctx.moveTo(x - 9.5, y - 1); ctx.quadraticCurveTo(x, y + 6.5, x + 9.5, y - 1); }
       ctx.stroke();
       return;
     }
-    var yTop = y - ry + (1 - ex.open) * 2 * ry * 0.86;
-    var yBot = y + ry - ex.lower * 2 * ry * 0.5;
+    var yTop = y - ry + (1 - ex.open) * 2 * ry;
+    var yBot = y + ry - ex.lower * ry;
     var mTop = -side * ex.slant * 0.34;
     var mBot = side * ex.slant * 0.12;
-    var ext = rx + 4;
-    function band() {
+    var ext = rx + 2;
+    ctx.save();
+    if (ex.open < 0.97) {
       ctx.beginPath();
       ctx.moveTo(x - ext, yTop - mTop * ext);
       ctx.lineTo(x + ext, yTop + mTop * ext);
       ctx.lineTo(x + ext, yBot + mBot * ext);
       ctx.lineTo(x - ext, yBot - mBot * ext);
       ctx.closePath();
+      ctx.clip();
     }
+    ellipse(ctx, x, y, rx, ry);
+    ctx.fillStyle = '#fffcf6'; ctx.fill();
     ctx.save();
-    band(); ctx.clip();
-    ellipse(ctx, x, y, rx, ry, 0); ctx.clip();
-    ctx.fillStyle = look.eye;
-    ctx.fillRect(x - rx, y - ry, rx * 2, ry * 2);
-    // 瞳孔
-    var pw = lerp(1.9, 6.4, ex.pupilW), ph = lerp(7.4, 8.0, ex.pupilW);
-    var pxx = x + ex.pupilX * 3.8, pyy = y + ex.pupilY * 3.2;
-    ellipse(ctx, pxx, pyy, pw, ph, 0);
-    ctx.fillStyle = '#1d1a1c'; ctx.fill();
-    ellipse(ctx, pxx - pw * 0.45 - 0.6, pyy - 3.4, lerp(1.3, 2.2, ex.pupilW), lerp(1.3, 2.2, ex.pupilW), 0);
-    ctx.fillStyle = '#ffffff'; ctx.fill();
-    // 上眼睑的阴影
-    ctx.fillStyle = 'rgba(0,0,0,0.16)';
-    ctx.beginPath();
-    ctx.moveTo(x - ext, yTop - mTop * ext); ctx.lineTo(x + ext, yTop + mTop * ext);
-    ctx.lineTo(x + ext, yTop + mTop * ext + 3.2); ctx.lineTo(x - ext, yTop - mTop * ext + 3.2);
-    ctx.closePath(); ctx.fill();
+    ctx.clip();
+    var px = x + ex.pupilX * 3.3 - side * 0.35;
+    var py = y + ex.pupilY * 2.6 - 0.65;
+    var pw = lerp(2, 7.3, ex.pupilW);
+    blob(ctx, look.eye, px, py, 8.9, 9.2);
+    blob(ctx, '#0c090b', px, py, pw, 7.55);
+    ctx.strokeStyle = grain(ctx, '#0c090b'); ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = grain(ctx, '#ffffff28'); ctx.fill();
+    if (ex.open > 0.55) {
+      blob(ctx, '#ffffff', px - pw * 0.68, Math.max(py - 3.9, yTop + 2.8), 1.45, 1.4);
+    }
     ctx.restore();
-    // 眼眶
-    ctx.save();
-    band(); ctx.clip();
-    ellipse(ctx, x, y, rx, ry, 0);
-    ctx.strokeStyle = look.outline; ctx.lineWidth = 2.2; ctx.stroke();
+    ellipse(ctx, x, y, rx, ry);
+    outline(ctx, look, 1.9);
     ctx.restore();
-    // 上眼睑线
-    ctx.strokeStyle = look.outline; ctx.lineWidth = 2.9;
-    ctx.beginPath();
-    ctx.moveTo(x - ext, yTop - mTop * ext); ctx.lineTo(x + ext, yTop + mTop * ext);
-    ctx.stroke();
-    if (ex.lower > 0.05) {
-      ctx.lineWidth = 1.8;
+    if (ex.open < 0.97) {
+      var dx = rx * Math.sqrt(Math.max(0, 1 - Math.pow(2 * ex.open - 1, 2))) + 0.7;
       ctx.beginPath();
-      ctx.moveTo(x - rx, yBot - mBot * rx); ctx.lineTo(x + rx, yBot + mBot * rx);
-      ctx.stroke();
+      ctx.moveTo(x - dx, yTop - mTop * dx); ctx.lineTo(x + dx, yTop + mTop * dx);
+      outline(ctx, look, 2.1);
+      if (ex.lower > 0.05) {
+        ctx.beginPath();
+        ctx.moveTo(x - rx, yBot - mBot * rx); ctx.lineTo(x + rx, yBot + mBot * rx);
+        outline(ctx, look, 1.6);
+      }
     }
   }
 
+  /** @type {(ctx: CanvasRenderingContext2D, look: Look, ex: Expression, time: number, y0: number) => void} */
   function drawTongue(ctx, look, ex, time, y0) {
     var tl = ex.tongue;
     if (tl < 0.03) return;
     ctx.save();
     ctx.translate(0, y0);
     ctx.rotate(Math.sin(time * 15) * 0.2 * tl);
-    var th = 4 + 10 * tl, tw = 5.4;
+    var th = 3 + 8 * tl, tw = 4.7;
     ctx.beginPath();
     ctx.moveTo(-tw, -1);
     ctx.lineTo(-tw, th - tw);
@@ -435,86 +531,73 @@
     ctx.restore();
   }
 
+  /** @type {(ctx: CanvasRenderingContext2D, look: Look, ex: Expression, time: number) => void} */
   function drawMouth(ctx, look, ex, time) {
-    var ny = 13.6, m = ex.mouth;
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.strokeStyle = look.outline; ctx.lineWidth = 2.2;
-    var openPath = function () {
-      ctx.beginPath();
-      ctx.moveTo(-9.5, ny + 1.5);
-      ctx.quadraticCurveTo(0, ny + 4.8, 9.5, ny + 1.5);
-      ctx.bezierCurveTo(9.5, ny + 14.5, -9.5, ny + 14.5, -9.5, ny + 1.5);
-      ctx.closePath();
-    };
+    var m = ex.mouth;
+    var join = m === 'flat' ? 27 : 23;
+    var lift = m === 'smirk' ? 1.1 : (m === 'wavy' ? Math.sin(time * 9) * 2 : 0);
+    ctx.save();
+    if (m === 'small') ctx.scale(0.86, 0.94);
     if (m === 'open') {
-      openPath();
-      ctx.fillStyle = '#7a2b3b'; ctx.fill();
-      ctx.stroke();
-      drawTongue(ctx, look, ex, time, ny + 6);
-      return;
+      blob(ctx, '#763739', 0, 24, 10, 8);
+      outline(ctx, look);
     }
-    drawTongue(ctx, look, ex, time, ny + 2.2);
-    ctx.beginPath();
-    if (m === 'smirk') {
-      ctx.moveTo(0, ny); ctx.quadraticCurveTo(-2.6, ny + 6.2, -9, ny + 3);
-      ctx.moveTo(0, ny); ctx.quadraticCurveTo(5.2, ny + 8.6, 14, ny - 0.6);
-      ctx.moveTo(14, ny - 0.6); ctx.quadraticCurveTo(15.6, ny - 2.2, 16.2, ny - 4.8);
-    } else if (m === 'w') {
-      ctx.moveTo(0, ny); ctx.quadraticCurveTo(-2.6, ny + 6.4, -9.5, ny + 2.8);
-      ctx.moveTo(0, ny); ctx.quadraticCurveTo(2.6, ny + 6.4, 9.5, ny + 2.8);
-    } else if (m === 'small') {
-      ctx.moveTo(0, ny); ctx.quadraticCurveTo(-1.4, ny + 3.6, -5, ny + 2);
-      ctx.moveTo(0, ny); ctx.quadraticCurveTo(1.4, ny + 3.6, 5, ny + 2);
-    } else if (m === 'wavy') {
-      var ph = Math.sin(time * 9) * 1.2;
-      ctx.moveTo(-12, ny + 5 + ph);
-      ctx.quadraticCurveTo(-9, ny + 0.5, -6, ny + 5);
-      ctx.quadraticCurveTo(-3, ny + 9.5, 0, ny + 5);
-      ctx.quadraticCurveTo(3, ny + 0.5, 6, ny + 5);
-      ctx.quadraticCurveTo(9, ny + 9.5, 12, ny + 5 - ph);
-    } else {
-      ctx.moveTo(-7.5, ny + 6.4); ctx.quadraticCurveTo(0, ny + 3.4, 7.5, ny + 6.4);
-    }
-    ctx.stroke();
-    // 小尖牙
-    if (ex.fang > 0.05 && (m === 'smirk' || m === 'w')) {
-      var f = ex.fang, fx = m === 'smirk' ? 6.6 : 4.2, fy = m === 'smirk' ? ny + 4.1 : ny + 3.8;
+    drawTongue(ctx, look, ex, time, 25);
+    if (ex.fang > 0.05 && m === 'smirk') {
       ctx.beginPath();
-      ctx.moveTo(fx - 2.1 * f, fy + 0.5);
-      ctx.lineTo(fx + 2.1 * f, fy - 0.5);
-      ctx.lineTo(fx + 0.3 * f, fy + 5.2 * f);
+      ctx.moveTo(6, 26); ctx.lineTo(11, 25); ctx.lineTo(8, 26 + 7 * ex.fang);
       ctx.closePath();
       ctx.fillStyle = '#ffffff'; ctx.fill();
-      ctx.lineWidth = 1.3; ctx.stroke();
+      outline(ctx, look, 1.2);
     }
-  }
 
-  function drawFace(ctx, look, ex, time) {
-    var s, i;
-    drawEye(ctx, -16.5, -1, -1, look, ex, time);
-    drawEye(ctx, 16.5, -1, 1, look, ex, time);
-    if (ex.blush > 0.02) {
-      ctx.fillStyle = rgba('#ff6b81', 0.4 * Math.min(1, ex.blush));
-      for (s = -1; s <= 1; s += 2) { ellipse(ctx, s * 28, 12.5, 7.5, 4.2, 0); ctx.fill(); }
+    // 两瓣嘴垫在鼻尖下方相接，上缘留出鼻梁。
+    var shadow = shade(look.pattern === 'tuxedo' ? look.fur2 : look.fur, -0.12);
+    for (var side = -1; side <= 1; side += 2) {
+      ctx.save();
+      ctx.scale(side, 1);
+      var bottom = (m === 'open' ? 26 : 31) - side * lift;
+      ctx.beginPath();
+      ctx.moveTo(0, join);
+      ctx.bezierCurveTo(2, m === 'flat' ? 25 : bottom, 12, bottom + 2, 18, bottom - 3);
+      ctx.bezierCurveTo(24, bottom - 9, 19, 11.8, 8, 12.6);
+      ctx.fillStyle = shadow; ctx.fill();
+      outline(ctx, look, 1.85);
+      ctx.beginPath();
+      ctx.moveTo(0, join - 0.7);
+      ctx.bezierCurveTo(3, m === 'flat' ? 24 : bottom - 1, 15, bottom - 1, 16, 20);
+      ctx.quadraticCurveTo(16, 14, 8, 13);
+      ctx.lineTo(-0.3, 13);
+      ctx.closePath();
+      ctx.fillStyle = look.fur2; ctx.fill();
+      ctx.strokeStyle = grain(ctx, look.fur2); ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.restore();
     }
-    // 胡须
-    ctx.strokeStyle = rgba(look.outline, 0.75);
-    ctx.lineWidth = 1.15; ctx.lineCap = 'round';
-    var wy = [8, 14.5, 21], wx = [40, 42, 39];
-    for (s = -1; s <= 1; s += 2) {
-      for (i = 0; i < 3; i++) {
-        ctx.beginPath(); ctx.moveTo(s * 22, 13.5 + i * 1.2); ctx.lineTo(s * wx[i], wy[i]); ctx.stroke();
-      }
-    }
-    // 鼻子
+    blob(ctx, shadow, 0, 13.3, 6.3, 6.5);
+    ctx.strokeStyle = grain(ctx, shadow); ctx.lineWidth = 1.4; ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(-3.4, 9);
-    ctx.quadraticCurveTo(0, 7.6, 3.4, 9);
-    ctx.quadraticCurveTo(1.6, 12.6, 0, 13.6);
-    ctx.quadraticCurveTo(-1.6, 12.6, -3.4, 9);
+    ctx.moveTo(0, 20); ctx.lineTo(0, join);
+    outline(ctx, look, 1.9);
+    ctx.beginPath();
+    ctx.moveTo(-5, 16);
+    ctx.quadraticCurveTo(0, 15.3, 5, 16);
+    ctx.bezierCurveTo(5.4, 17.6, 1.6, 20.6, 0, 20.6);
+    ctx.quadraticCurveTo(-2.5, 20, -5, 16);
     ctx.closePath();
     ctx.fillStyle = look.nose; ctx.fill();
-    ctx.strokeStyle = look.outline; ctx.lineWidth = 1.2; ctx.stroke();
+    outline(ctx, look, 1.45);
+    ctx.restore();
+  }
+
+  /** @type {(ctx: CanvasRenderingContext2D, look: Look, ex: Expression, time: number) => void} */
+  function drawFace(ctx, look, ex, time) {
+    drawEye(ctx, -15.5, -0.4, -1, look, ex, time);
+    drawEye(ctx, 15.5, -0.8, 1, look, ex, time);
+    if (ex.blush > 0.02) {
+      var blush = rgba('#ec8277', 0.42 * Math.min(1, ex.blush));
+      blob(ctx, blush, -26, 16, 6, 3, 0.15);
+      blob(ctx, blush, 26, 16, 6, 3, -0.15);
+    }
     drawMouth(ctx, look, ex, time);
   }
 
@@ -575,6 +658,7 @@
     }
   }
 
+  /** @type {(ctx: CanvasRenderingContext2D, look: Look, ex: Expression, time: number, back: boolean) => void} */
   function drawHead(ctx, look, ex, time, back) {
     var flat = ex.earFlat || 0;
     var earL = look.fur, earR = look.fur;
@@ -582,8 +666,6 @@
     if (look.pattern === 'point') { earL = earR = look.point; }
     // 偶尔抖一下耳朵
     var tw = Math.max(0, Math.sin(time * 0.9) - 0.93) * 3.2;
-    drawEar(ctx, -1, look, flat, back, earL, tw);
-    drawEar(ctx, 1, look, flat, back, earR, 0);
     headPath(ctx);
     ctx.fillStyle = look.fur; ctx.fill();
     ctx.save();
@@ -592,6 +674,10 @@
     ctx.restore();
     headPath(ctx);
     outline(ctx, look);
+    drawEar(ctx, -1, look, flat, back, earL, tw);
+    drawEar(ctx, 1, look, flat, back, earR, 0);
+    headPath(ctx);
+    ctx.fillStyle = grain(ctx, look.grain); ctx.fill();
     if (!back) drawFace(ctx, look, ex, time);
     drawHeadFx(ctx, look, ex, time);
   }
@@ -620,7 +706,7 @@
     if (!back) drawTail(ctx, tail, look, false);
     drawLimb(ctx, -14, 61, limbs[2], -1, 11.5, look, true);
     drawLimb(ctx, 14, 61, limbs[3], 1, 11.5, look, true);
-    drawBody(ctx, look, back, time, opt);
+    drawBody(ctx, look, back);
     drawHarness(ctx, look, back);
     drawLimb(ctx, -15, 16, limbs[0], -1, 10.5, look, false);
     drawLimb(ctx, 15, 16, limbs[1], 1, 10.5, look, false);

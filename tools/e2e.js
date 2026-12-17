@@ -60,10 +60,10 @@ async function main() {
   writeCursor();
 
   // 子进程的输出走管道再转发，这样脚本退出时不会因为子进程占着终端而卡住
-  // 设了 DSH_PET_E2E_BIN 就测那个可执行文件（比如打包好的应用），否则测开发版
-  const bin = process.env.DSH_PET_E2E_BIN;
+  // 设了 MOUSE_PET_E2E_BIN 就测那个可执行文件（比如打包好的应用），否则测开发版
+  const bin = process.env.MOUSE_PET_E2E_BIN;
   const child = spawn(bin || electron, bin ? [] : [root], {
-    env: Object.assign({}, process.env, { DSH_PET_E2E: dir, DSH_PET_E2E_SECONDS: '40' }),
+    env: Object.assign({}, process.env, { MOUSE_PET_E2E: dir, MOUSE_PET_E2E_SECONDS: '40' }),
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: true
   });

@@ -90,7 +90,7 @@ function createStore(baseDir) {
 
   function save(cfg) {
     const out = merge(DEFAULTS, cfg, '');
-    out['//'] = 'DSH Mouse Pet 配置。改完保存即可生效。字段说明见 README；删掉某个字段就回到默认值。';
+    out['//'] = 'Mouse Pet 配置。改完保存即可生效。字段说明见 README；删掉某个字段就回到默认值。';
     fs.mkdirSync(baseDir, { recursive: true });
     const tmp = configPath + '.tmp';
     fs.writeFileSync(tmp, JSON.stringify(out, null, 2) + '\n', 'utf8');

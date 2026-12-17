@@ -8,9 +8,9 @@
   var BUILTIN = {
     orange: {
       name: '橘猫', pattern: 'tabby',
-      fur: '#f7a44c', fur2: '#fff2df', stripe: '#d97a28', tailTip: '#d97a28',
-      earInner: '#ffb5a8', eye: '#a8d13f', nose: '#ff8fa0', tongue: '#ff7f95',
-      outline: '#4b2d16', harness: '#e5484d', trim: '#ffd166'
+      fur: '#f9d8ab', fur2: '#fff5e8', stripe: '#e79448', tailTip: '#e79448',
+      earInner: '#efa9a1', eye: '#f0d891', nose: '#df8182', tongue: '#f28c90',
+      outline: '#251b18', harness: '#cf6050', trim: '#f6c360'
     },
     tuxedo: {
       name: '奶牛猫', pattern: 'tuxedo',
